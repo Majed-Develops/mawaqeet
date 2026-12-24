@@ -1,0 +1,582 @@
+:root {
+    color-scheme: light;
+    --ink: #181714;
+    --muted: #66635b;
+    --card: rgba(255, 255, 255, .78);
+    --solid: rgba(255, 255, 255, .96);
+    --line: rgba(20, 18, 14, .14);
+    --accent: #9b6b22;
+    --shadow: 0 20px 60px rgba(45, 38, 25, .14);
+}
+
+body.dark {
+    color-scheme: dark;
+    --ink: #f7f0d9;
+    --muted: #c0b9a7;
+    --card: rgba(12, 12, 11, .76);
+    --solid: rgba(17, 17, 16, .96);
+    --line: rgba(255, 245, 215, .18);
+    --accent: #e5bd5d;
+    --shadow: 0 20px 60px rgba(0, 0, 0, .4);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    min-height: 100%;
+}
+
+body {
+    margin: 0;
+    color: var(--ink);
+    background: #f5f1e8;
+    font-family: "Barlow Condensed", sans-serif;
+}
+
+html[lang=ar] body {
+    font-family: "Noto Kufi Arabic", sans-serif;
+}
+
+button, a {
+    font: inherit;
+}
+
+button {
+    color: inherit;
+}
+
+#background {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center bottom;
+    transition: opacity .25s;
+}
+
+body:after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(90deg, rgba(255, 255, 255, .38), transparent 60%);
+    pointer-events: none;
+}
+
+.dark:after {
+    background: linear-gradient(90deg, rgba(0, 0, 0, .3), transparent 65%);
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    height: 82px;
+    padding: 0 clamp(20px, 4vw, 64px);
+}
+
+.menu-toggle {
+    display: grid;
+    gap: 7px;
+    width: 48px;
+    height: 48px;
+    padding: 14px 10px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.menu-toggle span {
+    height: 2px;
+    background: currentColor;
+    transition: .25s;
+}
+
+.menu-toggle span:last-child {
+    width: 65%;
+    justify-self: end;
+}
+
+.menu-toggle[aria-expanded=true] span:first-child {
+    transform: translateY(4.5px) rotate(45deg);
+}
+
+.menu-toggle[aria-expanded=true] span:last-child {
+    width: 100%;
+    transform: translateY(-4.5px) rotate(-45deg);
+}
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 8;
+    border: 0;
+    background: rgba(0, 0, 0, .18);
+    backdrop-filter: blur(2px);
+}
+
+.menu {
+    position: fixed;
+    top: 70px;
+    inset-inline-end: clamp(20px, 4vw, 64px);
+    z-index: 10;
+    width: min(320px, calc(100vw - 40px));
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--solid);
+    box-shadow: var(--shadow);
+}
+
+[hidden] {
+    display: none!important;
+}
+
+.menu button, .menu a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 54px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 13px;
+    color: var(--ink);
+    background: transparent;
+    font-size: 1.15rem;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.menu button:hover, .menu a:hover {
+    background: var(--line);
+}
+
+.menu small {
+    color: var(--muted);
+}
+
+main {
+    display: flex;
+    align-items: center;
+    min-height: calc(100vh - 82px);
+    padding: 20px clamp(20px, 6vw, 96px) clamp(120px, 18vh, 220px);
+}
+
+.hero {
+    width: 100%;
+}
+
+.time-row {
+    display: flex;
+    align-items: center;
+    gap: clamp(24px, 4vw, 64px);
+    width: 100%;
+    cursor: pointer;
+}
+
+.location {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 1.1rem;
+}
+
+.location i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+#clock {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: baseline;
+    margin-inline-start: -5px;
+    font-size: clamp(6rem, 12vw, 10rem);
+    font-weight: 300;
+    letter-spacing: -.055em;
+    line-height: .92;
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+
+#clock b {
+    margin: 0 .04em;
+    font-size: .7em;
+    font-weight: 300;
+    transform: translateY(-.08em);
+}
+
+#date {
+    margin: 14px 0 28px;
+    color: var(--muted);
+    font-size: 1.2rem;
+}
+
+.countdown {
+    display: inline-flex;
+    align-items: center;
+    gap: 18px;
+    padding: 12px 16px;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    background: var(--card);
+    backdrop-filter: blur(12px);
+}
+
+.countdown span {
+    color: var(--muted);
+}
+
+.countdown strong {
+    font-size: 1.2rem;
+    font-variant-numeric: tabular-nums;
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+
+dialog>small {
+    color: var(--accent);
+    font-weight: 600;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+}
+
+#prayers {
+    display: flex;
+    align-items: stretch;
+    max-width: 52rem;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    list-style: none;
+    pointer-events: none;
+    clip-path: inset(0 100% 0 0);
+    transform: translateX(-18px);
+    transition:
+        clip-path .7s cubic-bezier(.22, 1, .36, 1),
+        opacity .45s ease,
+        transform .7s cubic-bezier(.22, 1, .36, 1),
+        visibility 0s linear .7s;
+}
+
+#prayers.visible {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    clip-path: inset(0);
+    transform: translateX(0);
+    transition-delay: 0s;
+}
+
+html[dir="rtl"] #prayers {
+    clip-path: inset(0 0 0 100%);
+    transform: translateX(18px);
+}
+
+html[dir="rtl"] #prayers.visible {
+    clip-path: inset(0);
+    transform: translateX(0);
+}
+
+#prayers li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: clamp(74px, 8vw, 112px);
+    padding: 8px clamp(12px, 1.6vw, 24px);
+    border-inline-start: 1px solid var(--line);
+    color: var(--muted);
+    font-size: clamp(.82rem, 1.2vw, 1rem);
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateY(10px);
+    transition:
+        opacity .35s ease,
+        transform .5s cubic-bezier(.22, 1, .36, 1);
+}
+
+#prayers.visible li {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+#prayers.visible li:nth-child(2) {
+    transition-delay: .04s;
+}
+
+#prayers.visible li:nth-child(3) {
+    transition-delay: .08s;
+}
+
+#prayers.visible li:nth-child(4) {
+    transition-delay: .12s;
+}
+
+#prayers.visible li:nth-child(5) {
+    transition-delay: .16s;
+}
+
+#prayers li.active {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+#prayers li.active span:before {
+    content: "Ã¢â‚¬Â¢";
+    margin-inline-end: 8px;
+    color: var(--accent);
+}
+
+#prayers time {
+    color: var(--ink);
+    font-size: clamp(1.15rem, 2vw, 1.7rem);
+    font-variant-numeric: tabular-nums;
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+
+#status {
+    min-height: 1.2em;
+    margin: 12px 0 0;
+    color: var(--muted);
+    font-size: .85rem;
+}
+
+dialog {
+    width: min(480px, calc(100vw - 32px));
+    padding: 34px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    color: var(--ink);
+    background: var(--solid);
+    box-shadow: var(--shadow);
+}
+
+dialog::backdrop {
+    background: rgba(0, 0, 0, .4);
+    backdrop-filter: blur(3px);
+}
+
+dialog h2 {
+    margin: 7px 0 14px;
+}
+
+dialog p {
+    margin-bottom: 0;
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+#closeAbout {
+    position: absolute;
+    top: 12px;
+    inset-inline-end: 14px;
+    border: 0;
+    background: transparent;
+    font-size: 1.7rem;
+    cursor: pointer;
+}
+
+:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+
+@media(max-width:1000px) {
+    main {
+        padding-inline: clamp(20px, 5vw, 48px);
+    }
+
+    .time-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    #clock {
+        font-size: clamp(6rem, 18vw, 9rem);
+    }
+}
+
+@media(max-width:760px) {
+    header {
+        height: 68px;
+    }
+
+    main {
+        min-height: auto;
+        padding-top: 7vh;
+        padding-bottom: 150px;
+    }
+
+    .hero {
+        text-align: center;
+    }
+
+    .time-row {
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+    }
+
+    #prayers {
+        justify-content: space-between;
+        width: 100%;
+        max-width: 100%;
+        max-height: 0;
+        clip-path: inset(100% 0 0);
+        transform: translateY(-14px);
+        transition:
+            max-height .6s cubic-bezier(.22, 1, .36, 1),
+            clip-path .6s cubic-bezier(.22, 1, .36, 1),
+            opacity .4s ease,
+            transform .6s cubic-bezier(.22, 1, .36, 1),
+            visibility 0s linear .6s;
+    }
+
+    #prayers.visible {
+        max-height: 100px;
+        clip-path: inset(0);
+        transform: translateY(0);
+        transition-delay: 0s;
+    }
+
+    html[dir="rtl"] #prayers {
+        clip-path: inset(100% 0 0);
+        transform: translateY(-14px);
+    }
+
+    html[dir="rtl"] #prayers.visible {
+        clip-path: inset(0);
+        transform: translateY(0);
+    }
+
+    #prayers li {
+        flex: 1;
+        min-width: 0;
+        padding: 6px 3px;
+    }
+
+    .location, .countdown {
+        justify-content: center;
+    }
+
+    #clock {
+        justify-content: center;
+        font-size: clamp(6.5rem, 30vw, 10rem);
+    }
+
+    #background {
+        object-position: 70% bottom;
+    }
+
+    body:after {
+        background: linear-gradient(rgba(255, 255, 255, .6), transparent 72%);
+    }
+
+    .dark:after {
+        background: linear-gradient(rgba(0, 0, 0, .5), transparent 72%);
+    }
+
+}
+
+@media(max-width:480px) {
+    header {
+        padding-inline: 14px;
+    }
+
+    main {
+        padding-inline: 14px;
+        padding-top: 5vh;
+        padding-bottom: 120px;
+    }
+
+    .location {
+        justify-content: center;
+        min-height: 1.5em;
+        font-size: .95rem;
+    }
+
+    #clock {
+        font-size: clamp(5.5rem, 29vw, 8rem);
+    }
+
+    #prayers li {
+        padding-inline: 2px;
+        font-size: clamp(.65rem, 3vw, .8rem);
+    }
+
+    #prayers time {
+        font-size: clamp(.9rem, 4vw, 1.15rem);
+    }
+
+    #date {
+        margin: 10px 0 20px;
+        font-size: 1rem;
+    }
+
+    .countdown {
+        gap: 10px;
+        max-width: 100%;
+        padding: 10px 12px;
+        font-size: .9rem;
+    }
+
+    #status {
+        padding-inline: 10px;
+    }
+}
+
+@media(max-height:520px) and (max-width:1000px) {
+    header {
+        height: 54px;
+    }
+
+    main {
+        min-height: calc(100vh - 54px);
+        padding-top: 0;
+        padding-bottom: 70px;
+    }
+
+    #clock {
+        font-size: clamp(4.5rem, 18vh, 6rem);
+    }
+
+    #date {
+        margin: 6px 0 10px;
+    }
+
+    #prayers.visible {
+        max-height: 74px;
+    }
+
+    .countdown {
+        padding-block: 8px;
+    }
+
+    #status {
+        margin-top: 6px;
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    #prayers, #prayers li {
+        transform: none;
+        transition-duration: .15s;
+    }
+
+}
