@@ -21,7 +21,19 @@
   <nav id="menu" class="menu" aria-label="Settings" hidden>
     <button id="themeBtn" type="button"><span data-text="theme">Theme</span><small id="themeValue">Auto</small></button>
     <button id="langBtn" type="button"><span data-text="language">Language</span><small id="langValue">العربية</small></button>
-    <button id="locationBtn" type="button"><span data-text="locate">Use my location</span><small>GPS</small></button>
+    <button id="locationBtn" type="button" aria-expanded="false" aria-controls="locationPicker"><span data-text="location">Location</span><small id="locationValue">Auto</small></button>
+    <div id="locationPicker" class="location-picker" hidden>
+      <form id="locationSearchForm" class="location-search" role="search">
+        <label class="sr-only" for="locationSearch">Search for a city or country</label>
+        <input id="locationSearch" type="search" autocomplete="off" spellcheck="false" placeholder="Search city or country">
+        <button type="submit" data-text="search">Search</button>
+      </form>
+      <button id="currentLocationBtn" class="current-location" type="button">
+        <span data-text="currentLocation">Use current location</span><small>GPS</small>
+      </button>
+      <p id="locationSearchStatus" class="location-search-status" role="status"></p>
+      <ul id="locationResults" class="location-results"></ul>
+    </div>
     <a href="ajwa.html"><span>Ajwa</span><small data-text="support">Support</small></a>
     <button id="aboutBtn" type="button"><span data-text="about">About</span><small>?</small></button>
   </nav>
