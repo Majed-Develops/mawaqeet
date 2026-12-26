@@ -13,6 +13,9 @@ const state={lang:localStorage.getItem("mawaqeet-language")||"en",theme:localSto
 const $=s=>document.querySelector(s), tr=k=>copy[state.lang][k];
 const menu=$("#menu"),overlay=$("#overlay"),menuBtn=$("#menuBtn"),status=$("#status"),timeRow=$("#timeRow"),prayers=$("#prayers");
 const locationBtn=$("#locationBtn"),locationPicker=$("#locationPicker"),locationSearch=$("#locationSearch"),locationResults=$("#locationResults"),locationSearchStatus=$("#locationSearchStatus");
+const salahStartSound=$("#salahStartSound");
+let lastSalahKey=null;
+let salahSoundUnlocked=false;
 
 function clean(value){const match=String(value||"").match(/\d{1,2}:\d{2}/);return match?match[0].padStart(5,"0"):"--:--"}
 function locationNow(date=new Date()){
@@ -34,7 +37,29 @@ function tick(){
  $("#minutes").textContent=localizedNumber(now.getMinutes());
  $("#clock").dateTime=now.toTimeString().slice(0,5);
  $("#date").textContent=new Intl.DateTimeFormat(state.lang==="ar"?"ar-JO":"en-GB",{timeZone:state.timezone,weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(instant);
+ checkSalahStart(now);
  nextPrayer(now);applyTheme(now);
+}
+function checkSalahStart(now){
+ if(!state.timings)return;
+ const currentTime=`${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+ const prayer=NAMES.find(name=>state.timings[name]===currentTime);
+ const key=prayer?`${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}-${prayer}`:"";
+ if(lastSalahKey===null){lastSalahKey=key;return}
+ if(!prayer||key===lastSalahKey)return;
+ lastSalahKey=key;
+ salahStartSound.currentTime=0;
+ const playback=salahStartSound.play();
+ if(playback)playback.catch(error=>console.warn("Salah-start sound was blocked by the browser.",error));
+}
+function unlockSalahSound(){
+ if(salahSoundUnlocked)return;
+ salahStartSound.muted=true;
+ const playback=salahStartSound.play();
+ if(!playback){salahStartSound.pause();salahStartSound.currentTime=0;salahStartSound.muted=false;salahSoundUnlocked=true;return}
+ playback.then(()=>{
+  salahStartSound.pause();salahStartSound.currentTime=0;salahStartSound.muted=false;salahSoundUnlocked=true;
+ }).catch(error=>{salahStartSound.muted=false;console.warn("Could not prepare salah-start sound.",error)});
 }
 function nextPrayer(now=new Date()){
  if(!state.timings)return;
@@ -51,7 +76,7 @@ function render(){
 }
 async function fetchDay(location,date=new Date()){
  const stamp=[String(date.getDate()).padStart(2,"0"),String(date.getMonth()+1).padStart(2,"0"),date.getFullYear()].join("-");
- const countryCode=String(location.countryCode||"").toUpperCase();
+ const countryCode=countryCodeFor(location);
  const params=new URLSearchParams({
   latitude:location.latitude,
   longitude:location.longitude,
@@ -63,17 +88,54 @@ async function fetchDay(location,date=new Date()){
  const json=await response.json();if(!json.data?.timings)throw new Error("Missing prayer times");return json.data;
 }
 function locationText(location){
- const name=[location.cityName,location.countryName].filter(Boolean).join(", ");
- return name||`${Number(location.latitude).toFixed(4)}, ${Number(location.longitude).toFixed(4)}`;
+ const currentLocation=state.lang==="ar"?"\u0627\u0644\u0645\u0648\u0642\u0639 \u0627\u0644\u062d\u0627\u0644\u064a":"Current location";
+ return [location.cityName||currentLocation,location.countryName].filter(Boolean).join(", ");
+}
+function isInJordan(location){
+ const latitude=Number(location.latitude),longitude=Number(location.longitude);
+ return latitude>=29&&latitude<=34&&longitude>=34&&longitude<=40;
+}
+function countryCodeFor(location){
+ return String(location.countryCode||(isInJordan(location)?"JO":"")).toUpperCase();
+}
+function normalizeLocation(location){
+ const countryCode=countryCodeFor(location);
+ return {
+  ...location,
+  countryCode,
+  countryName:location.countryName||(countryCode==="JO"?(state.lang==="ar"?"\u0627\u0644\u0623\u0631\u062f\u0646":"Jordan"):undefined)
+ };
 }
 async function reverseGeocode(location){
+ let namedLocation=normalizeLocation(location);
  try{
   const params=new URLSearchParams({latitude:location.latitude,longitude:location.longitude,localityLanguage:state.lang});
   const response=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?${params}`);
   if(!response.ok)throw new Error(`Reverse geocoder: ${response.status}`);
   const data=await response.json();
-  return {...location,cityName:data.city||data.locality||data.principalSubdivision,countryName:data.countryName,countryCode:data.countryCode||location.countryCode};
- }catch(error){console.error(error);return location}
+  namedLocation=normalizeLocation({
+   ...namedLocation,
+   cityName:data.city||data.locality||data.principalSubdivision||namedLocation.cityName,
+   countryName:data.countryName||namedLocation.countryName,
+   countryCode:data.countryCode||namedLocation.countryCode
+  });
+  if(namedLocation.cityName&&namedLocation.countryName&&namedLocation.countryCode)return namedLocation;
+ }catch(error){console.warn(error)}
+ try{
+  const params=new URLSearchParams({
+   format:"jsonv2",lat:location.latitude,lon:location.longitude,zoom:"10",
+   addressdetails:"1","accept-language":state.lang
+  });
+  const response=await fetch(`https://nominatim.openstreetmap.org/reverse?${params}`);
+  if(!response.ok)throw new Error(`Fallback reverse geocoder: ${response.status}`);
+  const data=await response.json(),address=data.address||{};
+  return normalizeLocation({
+   ...namedLocation,
+   cityName:address.city||address.town||address.village||address.municipality||address.county||address.state||namedLocation.cityName,
+   countryName:address.country||namedLocation.countryName,
+   countryCode:address.country_code?.toUpperCase()||namedLocation.countryCode
+  });
+ }catch(error){console.warn(error);return namedLocation}
 }
 async function refreshLocationName(){
  const namedLocation=await reverseGeocode(state.location);
@@ -86,11 +148,13 @@ async function load(location=state.location,message=tr("updated")){
   const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);
   const namedLocation=await reverseGeocode(location);
   const [today,next]=await Promise.all([fetchDay(namedLocation),fetchDay(namedLocation,tomorrow)]);
+  const locationChanged=Number(state.location.latitude)!==Number(namedLocation.latitude)||Number(state.location.longitude)!==Number(namedLocation.longitude);
   state.location=namedLocation;
   state.timezone=today.meta?.timezone||namedLocation.timezone||state.timezone;
   state.location.timezone=state.timezone;
   state.timings=Object.fromEntries([...NAMES,"Sunrise"].map(n=>[n,clean(today.timings[n])]));
   state.tomorrow=clean(next.timings.Fajr);
+  if(locationChanged)lastSalahKey=null;
   $("#locationName").textContent=locationText(namedLocation);
   $("#locationValue").textContent=namedLocation.countryCode||"";
   render();status.textContent=message;
@@ -216,5 +280,7 @@ $("#closeAbout").addEventListener("click",()=>$("#about").close());$("#about").a
 document.addEventListener("click",e=>{if(!e.target.closest("button,a,dialog,.menu"))togglePrayerVisibility()});
 timeRow.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();togglePrayerVisibility()}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeMenu();setPrayerVisibility(false)}});
+document.addEventListener("pointerdown",unlockSalahSound,{once:true});
+document.addEventListener("keydown",unlockSalahSound,{once:true});
 ["light","dhuha-time","dhuhur-time-salah","dhuhur-time","asr-time-salah","asr-time","dark-on","no-man-dark-on","dark-off","fajr-time"].forEach(name=>{const image=new Image();image.src=`images/${name}.png`});
 applyLanguage();requestCurrentLocation(true);setInterval(tick,1000);setInterval(()=>load(),30*60*1000);
